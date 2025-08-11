@@ -90,22 +90,71 @@
     transform-style: preserve-3d;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     perspective: 400px;
+    position: relative;
+    background: linear-gradient(135deg, #4a4a5e 0%, #3a3a4e 50%, #2a2a3e 100%);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  
+  .tile-3d::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    background: linear-gradient(135deg, #0F3460, #4a4a5e);
+    border-radius: inherit;
+    z-index: -1;
+    transition: opacity 0.3s ease;
+    opacity: 0;
+  }
+  
+  .tile-3d:hover::before {
+    opacity: 1;
   }
   
   .tile-3d:hover {
-    transform: translateY(-4px) scale(1.02);
+    transform: translateY(-6px) scale(1.05) rotateX(10deg);
+    box-shadow: 
+      0 0 20px rgba(15, 52, 96, 0.4),
+      0 15px 35px rgba(0, 0, 0, 0.4),
+      inset 0 2px 10px rgba(255, 255, 255, 0.1);
+  }
+  
+  .tile-3d:active {
+    transform: translateY(-2px) scale(1.02) rotateX(5deg);
   }
   
   .tile-revealed {
-    animation: flip 0.6s ease-in-out;
+    animation: flip3d 0.8s ease-in-out;
+    transform-origin: center center;
+  }
+  
+  .tile-gem {
+    background: linear-gradient(135deg, #00D4AA 0%, #00B894 50%, #00A085 100%);
+    box-shadow: 
+      0 0 25px rgba(0, 212, 170, 0.6),
+      0 10px 30px rgba(0, 0, 0, 0.4),
+      inset 0 2px 15px rgba(255, 255, 255, 0.3);
+    border: 2px solid #00D4AA;
+  }
+  
+  .tile-mine {
+    background: linear-gradient(135deg, #FF6B6B 0%, #E55353 50%, #CC4545 100%);
+    box-shadow: 
+      0 0 25px rgba(255, 107, 107, 0.6),
+      0 10px 30px rgba(0, 0, 0, 0.4),
+      inset 0 2px 15px rgba(255, 255, 255, 0.2);
+    border: 2px solid #FF6B6B;
   }
   
   .gem-glow {
-    filter: drop-shadow(0 0 8px hsl(159, 100%, 42%));
+    filter: drop-shadow(0 0 12px hsl(159, 100%, 42%));
   }
   
   .mine-glow {
-    filter: drop-shadow(0 0 8px hsl(6, 91%, 64%));
+    filter: drop-shadow(0 0 12px hsl(6, 91%, 64%));
   }
   
   .gradient-border {
@@ -148,6 +197,29 @@
   0% { transform: perspective(400px) rotateY(0deg); }
   50% { transform: perspective(400px) rotateY(180deg); }
   100% { transform: perspective(400px) rotateY(0deg); }
+}
+
+@keyframes flip3d {
+  0% { 
+    transform: perspective(600px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+  25% { 
+    transform: perspective(600px) rotateY(90deg) scale(0.8);
+    opacity: 0.8;
+  }
+  50% { 
+    transform: perspective(600px) rotateY(180deg) scale(0.9);
+    opacity: 0.9;
+  }
+  75% { 
+    transform: perspective(600px) rotateY(270deg) scale(0.95);
+    opacity: 0.95;
+  }
+  100% { 
+    transform: perspective(600px) rotateY(360deg) scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes glow {

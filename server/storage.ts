@@ -46,8 +46,17 @@ export class MemStorage implements IStorage {
   async createGameHistory(insertGame: InsertGameHistory): Promise<GameHistory> {
     const id = randomUUID();
     const game: GameHistory = { 
-      ...insertGame, 
       id,
+      userId: insertGame.userId || null,
+      betAmount: insertGame.betAmount,
+      minesCount: insertGame.minesCount,
+      minePositions: Array.isArray(insertGame.minePositions) ? insertGame.minePositions : [],
+      revealedTiles: Array.isArray(insertGame.revealedTiles) ? insertGame.revealedTiles : [],
+      multiplier: insertGame.multiplier,
+      payout: insertGame.payout,
+      isWin: insertGame.isWin,
+      cashedOut: insertGame.cashedOut,
+      gameNumber: insertGame.gameNumber,
       createdAt: new Date()
     };
     this.gameHistory.set(id, game);
@@ -72,7 +81,16 @@ export class MemStorage implements IStorage {
 
   async createGameStats(insertStats: InsertGameStats): Promise<GameStats> {
     const id = randomUUID();
-    const stats: GameStats = { ...insertStats, id };
+    const stats: GameStats = { 
+      ...insertStats, 
+      id,
+      userId: insertStats.userId || null,
+      totalProfit: insertStats.totalProfit || '0',
+      gamesPlayed: insertStats.gamesPlayed || 0,
+      gamesWon: insertStats.gamesWon || 0,
+      bestMultiplier: insertStats.bestMultiplier || '1.00',
+      totalWagered: insertStats.totalWagered || '0'
+    };
     this.gameStats.set(id, stats);
     return stats;
   }

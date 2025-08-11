@@ -102,6 +102,28 @@ export default {
           '50%': { transform: 'perspective(400px) rotateY(180deg)' },
           '100%': { transform: 'perspective(400px) rotateY(0deg)' }
         },
+        flip3d: {
+          '0%': { 
+            transform: 'perspective(600px) rotateY(0deg) scale(1)',
+            opacity: '1'
+          },
+          '25%': { 
+            transform: 'perspective(600px) rotateY(90deg) scale(0.8)',
+            opacity: '0.8'
+          },
+          '50%': { 
+            transform: 'perspective(600px) rotateY(180deg) scale(0.9)',
+            opacity: '0.9'
+          },
+          '75%': { 
+            transform: 'perspective(600px) rotateY(270deg) scale(0.95)',
+            opacity: '0.95'
+          },
+          '100%': { 
+            transform: 'perspective(600px) rotateY(360deg) scale(1)',
+            opacity: '1'
+          }
+        },
         glow: {
           'from': { boxShadow: '0 0 10px rgba(0, 212, 170, 0.3)' },
           'to': { boxShadow: '0 0 20px rgba(0, 212, 170, 0.8)' }
@@ -115,6 +137,7 @@ export default {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         flip: "flip 0.6s ease-in-out",
+        flip3d: "flip3d 0.8s ease-in-out",
         glow: "glow 2s ease-in-out infinite alternate",
         'pulse-glow': 'pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
       },

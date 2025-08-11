@@ -28,17 +28,16 @@ function Tile({ index, isRevealed, content, onClick, isClickable }: TileProps) {
   };
 
   const getTileClasses = () => {
-    let classes = "tile-3d w-16 h-16 lg:w-20 lg:h-20 rounded-xl shadow-tile flex items-center justify-center border transition-all duration-300 ";
+    let classes = "tile-3d w-16 h-16 lg:w-20 lg:h-20 rounded-xl flex items-center justify-center transition-all duration-300 ";
     
     if (isRevealed) {
       classes += "tile-revealed ";
       if (content === 'gem') {
-        classes += "bg-gradient-to-br from-game-success to-green-500 shadow-glow-green border-2 border-game-success ";
+        classes += "tile-gem ";
       } else if (content === 'mine') {
-        classes += "bg-gradient-to-br from-game-danger to-red-600 shadow-glow-red border-2 border-game-danger ";
+        classes += "tile-mine ";
       }
     } else {
-      classes += "bg-gradient-to-br from-game-neutral-500 to-game-neutral-600 border-game-neutral-400 hover:border-game-accent hover:shadow-tile-hover ";
       if (isClickable) {
         classes += "cursor-pointer ";
       } else {

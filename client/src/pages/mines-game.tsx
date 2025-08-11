@@ -108,7 +108,7 @@ export default function MinesGame() {
         gameId,
         tileIndex
       });
-      return response.json() as TileRevealResponse;
+      return await response.json() as TileRevealResponse;
     },
     onSuccess: (data) => {
       setGameState(prev => ({
@@ -160,7 +160,7 @@ export default function MinesGame() {
       const response = await apiRequest("POST", "/api/game/cashout", {
         gameId
       });
-      return response.json() as CashOutResponse;
+      return await response.json() as CashOutResponse;
     },
     onSuccess: (data) => {
       setGameState(prev => ({ ...prev, isPlaying: false }));
@@ -188,7 +188,12 @@ export default function MinesGame() {
   });
 
   // Get game stats
-  const { data: gameStats } = useQuery({
+  const { data: gameStats } = useQuery<{
+    gamesPlayed: number;
+    gamesWon: number;
+    totalProfit: number;
+    bestMultiplier: number;
+  }>({
     queryKey: ['/api/game/stats'],
     refetchInterval: false,
   });
@@ -251,7 +256,7 @@ export default function MinesGame() {
           onStartGame={handleStartGame}
           gameStats={gameStats}
           currentMultiplier={gameState.multiplier}
-          totalProfit={0}
+          totalProfit={gameStats?.totalProfit || 0}
           gamesPlayed={gameStats?.gamesPlayed || 0}
         />
 
