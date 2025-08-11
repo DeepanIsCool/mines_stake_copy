@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -19,6 +19,20 @@ interface GameState {
   revealedTiles: number[];
   minePositions: number[];
   tilesRevealed: number;
+  isAutobet: boolean;
+  autobetConfig?: AutobetConfig;
+  autobetStats: {
+    gamesPlayed: number;
+    currentProfit: number;
+  };
+}
+
+interface AutobetConfig {
+  betAmount: string;
+  numberOfBets: number;
+  stopOnProfit: string;
+  stopOnLoss: string;
+  selectedTiles: number[];
 }
 
 interface TileRevealResponse {
@@ -54,7 +68,12 @@ export default function MinesGame() {
     nextPayout: 0,
     revealedTiles: [],
     minePositions: [],
-    tilesRevealed: 0
+    tilesRevealed: 0,
+    isAutobet: false,
+    autobetStats: {
+      gamesPlayed: 0,
+      currentProfit: 0
+    }
   });
 
   const [gameMode, setGameMode] = useState<'manual' | 'auto'>('manual');
@@ -121,11 +140,49 @@ export default function MinesGame() {
       }));
 
       if (data.gameOver) {
-        setGameState(prev => ({ ...prev, isPlaying: false }));
+        const isWin = data.isWin || false;
+        const payout = data.payout || 0;
+        
+        setGameState(prev => {
+          const newProfit = prev.autobetStats.currentProfit + (payout - parseFloat(prev.betAmount));
+          const newGamesPlayed = prev.autobetStats.gamesPlayed + 1;
+          
+          return {
+            ...prev, 
+            isPlaying: false,
+            autobetStats: {
+              gamesPlayed: newGamesPlayed,
+              currentProfit: newProfit
+            }
+          };
+        });
+        
+        // Check autobet stop conditions
+        if (gameState.isAutobet && gameState.autobetConfig) {
+          const config = gameState.autobetConfig;
+          const newProfit = gameState.autobetStats.currentProfit + (payout - parseFloat(gameState.betAmount));
+          const shouldStop = 
+            (config.numberOfBets > 0 && gameState.autobetStats.gamesPlayed >= config.numberOfBets) ||
+            (parseFloat(config.stopOnProfit) > 0 && newProfit >= parseFloat(config.stopOnProfit)) ||
+            (parseFloat(config.stopOnLoss) > 0 && newProfit <= -parseFloat(config.stopOnLoss));
+            
+          if (!shouldStop) {
+            // Continue autobet
+            setTimeout(() => {
+              startGameMutation.mutate({ 
+                betAmount: config.betAmount, 
+                minesCount: gameState.minesCount 
+              });
+            }, 2000);
+            return;
+          } else {
+            setGameState(prev => ({ ...prev, isAutobet: false, autobetConfig: undefined }));
+          }
+        }
         
         setGameResult({
-          isWin: data.isWin || false,
-          payout: data.payout || 0,
+          isWin,
+          payout,
           multiplier: data.multiplier,
           betAmount: gameState.betAmount
         });
@@ -133,8 +190,8 @@ export default function MinesGame() {
 
         if (data.result === 'mine') {
           toast({
-            title: "Game Over",
-            description: "You hit a mine! Better luck next time.",
+            title: gameState.isAutobet ? "Autobet Stopped" : "Game Over",
+            description: gameState.isAutobet ? "Hit a mine during autobet" : "You hit a mine! Better luck next time.",
             variant: "destructive",
           });
         }
@@ -238,9 +295,60 @@ export default function MinesGame() {
       nextPayout: 0,
       revealedTiles: [],
       minePositions: [],
-      tilesRevealed: 0
+      tilesRevealed: 0,
+      isAutobet: false,
+      autobetConfig: undefined
     }));
   };
+
+  const handleRandomTile = () => {
+    if (!gameState.isPlaying || gameState.revealedTiles.length >= 25) return;
+    
+    const availableTiles = Array.from({ length: 25 }, (_, i) => i)
+      .filter(index => !gameState.revealedTiles.includes(index));
+    
+    if (availableTiles.length > 0) {
+      const randomIndex = availableTiles[Math.floor(Math.random() * availableTiles.length)];
+      handleTileClick(randomIndex);
+    }
+  };
+
+  const handleStartAutobet = (config: AutobetConfig) => {
+    setGameState(prev => ({
+      ...prev,
+      betAmount: config.betAmount,
+      isAutobet: true,
+      autobetConfig: config,
+      autobetStats: { gamesPlayed: 0, currentProfit: 0 }
+    }));
+    
+    startGameMutation.mutate({ 
+      betAmount: config.betAmount, 
+      minesCount: gameState.minesCount 
+    });
+  };
+
+  const processAutobetTile = () => {
+    if (!gameState.isAutobet || !gameState.autobetConfig) return;
+    
+    const { selectedTiles } = gameState.autobetConfig;
+    const availableSelectedTiles = selectedTiles.filter(index => 
+      !gameState.revealedTiles.includes(index)
+    );
+    
+    if (availableSelectedTiles.length > 0) {
+      const nextTile = availableSelectedTiles[0];
+      handleTileClick(nextTile);
+    }
+  };
+
+  // Auto process tiles when in autobet mode
+  useEffect(() => {
+    if (gameState.isAutobet && gameState.isPlaying && gameState.autobetConfig && !revealTileMutation.isPending) {
+      const timer = setTimeout(processAutobetTile, 1000); // Delay between auto moves
+      return () => clearTimeout(timer);
+    }
+  }, [gameState.isAutobet, gameState.isPlaying, gameState.revealedTiles.length, revealTileMutation.isPending, gameState.autobetConfig]);
 
   const canCashOut = gameState.isPlaying && gameState.tilesRevealed > 0;
 
@@ -254,6 +362,8 @@ export default function MinesGame() {
           isPlaying={gameState.isPlaying}
           isLoading={startGameMutation.isPending}
           onStartGame={handleStartGame}
+          onStartAutobet={handleStartAutobet}
+          onRandomTile={handleRandomTile}
           gameStats={gameStats}
           currentMultiplier={gameState.multiplier}
           totalProfit={gameStats?.totalProfit || 0}
@@ -278,15 +388,25 @@ export default function MinesGame() {
                     {gameState.nextPayout.toFixed(8)}
                   </div>
                 </div>
-                <Button
-                  onClick={handleCashOut}
-                  disabled={!canCashOut || cashOutMutation.isPending}
-                  className={`bg-game-gold hover:bg-opacity-90 text-black font-semibold py-3 px-8 rounded-lg shadow-lg transition-all duration-200 transform hover:scale-105 active:scale-95 ${
-                    !canCashOut ? 'opacity-50 cursor-not-allowed' : ''
-                  }`}
-                >
-                  {cashOutMutation.isPending ? 'Cashing Out...' : 'Cash Out'}
-                </Button>
+                {!gameState.isAutobet && (
+                  <Button
+                    onClick={handleCashOut}
+                    disabled={!canCashOut || cashOutMutation.isPending}
+                    className={`bg-game-gold hover:bg-opacity-90 text-black font-semibold py-3 px-8 rounded-lg shadow-lg transition-all duration-200 transform hover:scale-105 active:scale-95 ${
+                      !canCashOut ? 'opacity-50 cursor-not-allowed' : ''
+                    }`}
+                  >
+                    {cashOutMutation.isPending ? 'Cashing Out...' : 'Cash Out'}
+                  </Button>
+                )}
+                {gameState.isAutobet && gameState.isPlaying && (
+                  <Button
+                    onClick={() => setGameState(prev => ({ ...prev, isAutobet: false, autobetConfig: undefined }))}
+                    className="bg-game-danger hover:bg-opacity-90 text-white font-semibold py-3 px-8 rounded-lg shadow-lg transition-all duration-200 transform hover:scale-105 active:scale-95"
+                  >
+                    Stop Autobet
+                  </Button>
+                )}
               </div>
             </div>
           </div>
@@ -324,11 +444,19 @@ export default function MinesGame() {
               {/* Game Stats Display */}
               <div className="text-center">
                 <div className="text-xs text-gray-400 uppercase tracking-wide">
-                  Game #{gameState.gameNumber}
+                  {gameState.isAutobet ? 'Autobet Mode' : `Game #${gameState.gameNumber}`}
                 </div>
                 <div className="text-sm text-gray-300">
                   Tiles Revealed: <span className="text-game-success">{gameState.tilesRevealed}</span> | 
                   Mines: <span className="text-game-danger">{gameState.minesCount}</span>
+                  {gameState.isAutobet && (
+                    <div className="text-xs text-game-gold mt-1">
+                      Auto Games: {gameState.autobetStats.gamesPlayed} | 
+                      Profit: <span className={gameState.autobetStats.currentProfit >= 0 ? 'text-game-success' : 'text-game-danger'}>
+                        {gameState.autobetStats.currentProfit >= 0 ? '+' : ''}{gameState.autobetStats.currentProfit.toFixed(8)}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
